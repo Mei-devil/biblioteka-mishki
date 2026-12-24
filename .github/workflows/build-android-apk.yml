@@ -39,14 +39,13 @@ jobs:
 
       - name: Replace Android launcher icons with Bear Librarian icon
         run: |
+          if ! python3 -c "import PIL" 2>/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq python3-pil
+          fi
           python3 - <<'PY'
           import os, shutil
-          try:
-              from PIL import Image
-          except ImportError:
-              import subprocess, sys
-              subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "Pillow"])
-              from PIL import Image
+          from PIL import Image
 
           src = Image.open("images/icon-512.png").convert("RGBA")
           res_dir = "android/app/src/main/res"

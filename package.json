@@ -1,0 +1,14 @@
+{
+  "name": "biblioteka-mishki",
+  "version": "1.0.0",
+  "description": "Библиотека Мишки — уютная библиотека, читалка, галереи и уголок отдыха для планшета",
+  "private": true,
+  "dependencies": {
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

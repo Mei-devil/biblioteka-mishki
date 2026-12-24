@@ -1,0 +1,8 @@
+{
+  "appId": "ru.grandma.bibliotekamishki",
+  "appName": "Библиотека Мишки",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  }
+}

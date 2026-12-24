@@ -1,0 +1,89 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Prepare web assets in www/
+        run: |
+          rm -rf www
+          mkdir -p www
+          cp index.html manifest.json sw.js www/
+          cp -r styles js data books images www/
+
+      - name: Add Capacitor Android project
+        run: npx cap add android
+
+      - name: Replace Android launcher icons with Bear Librarian icon
+        run: |
+          python3 - <<'PY'
+          import os, shutil
+          try:
+              from PIL import Image
+          except ImportError:
+              import subprocess, sys
+              subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "Pillow"])
+              from PIL import Image
+
+          src = Image.open("images/icon-512.png").convert("RGBA")
+          res_dir = "android/app/src/main/res"
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, sz in sizes.items():
+              target_dir = os.path.join(res_dir, folder)
+              if os.path.isdir(target_dir):
+                  resized = src.resize((sz, sz), Image.LANCZOS)
+                  for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                      resized.save(os.path.join(target_dir, name), "PNG")
+
+          adaptive_dir = os.path.join(res_dir, "mipmap-anydpi-v26")
+          if os.path.isdir(adaptive_dir):
+              shutil.rmtree(adaptive_dir)
+          PY
+
+      - name: Sync web assets into Android project
+        run: npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Biblioteka-Mishki.apk
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Biblioteka-Mishki-Android-APK
+          path: Biblioteka-Mishki.apk
+          retention-days: 90
